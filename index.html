@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Multivariable Calculus Analysis System</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.8.0/math.min.js"></script>
+<script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+
+<style>
+body {
+    margin: 0;
+    background: #0f0f0f;
+    color: white;
+    font-family: "Helvetica Neue", Arial;
+    text-align: center;
+}
+
+h1 {
+    margin-top: 20px;
+    font-weight: 300;
+}
+
+.controls {
+    margin: 15px;
+}
+
+input {
+    width: 400px;
+    padding: 12px;
+    font-size: 16px;
+    border-radius: 6px;
+    border: none;
+}
+
+button {
+    padding: 12px 20px;
+    font-size: 15px;
+    border-radius: 6px;
+    border: none;
+    background: #00c3ff;
+    color: white;
+    cursor: pointer;
+    margin: 5px;
+}
+
+button:hover {
+    background: #0099cc;
+}
+
+#plot {
+    width: 95%;
+    height: 75vh;
+    margin: auto;
+}
+
+#derivatives {
+    margin-top: 10px;
+    font-size: 16px;
+    color: #00ffcc;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Multivariable Calculus Analysis System</h1>
+
+<div class="controls">
+    <input type="text" id="functionInput" placeholder="Enter f(x,y), e.g. sin(x)*cos(y)">
+    <br>
+    <button onclick="plotSurface()">3D Surface</button>
+    <button onclick="plotContour()">Contour</button>
+    <button onclick="plotGradient()">Gradient Field</button>
+    <button onclick="computeDerivatives()">Compute ∂f/∂x , ∂f/∂y</button>
+</div>
+
+<div id="derivatives"></div>
+<div id="plot"></div>
+
+<script>
+
+function generateData(input) {
+    const expr = math.compile(input);
+    const step = 0.8;
+
+    let xValues = [];
+    let yValues = [];
+    let zValues = [];
+
+    for (let x = -5; x <= 5; x += step) {
+        let row = [];
+        for (let y = -5; y <= 5; y += step) {
+            row.push(expr.evaluate({x: x, y: y}));
+        }
+        zValues.push(row);
+        xValues.push(x);
+    }
+
+    for (let y = -5; y <= 5; y += step) {
+        yValues.push(y);
+    }
+
+    return {xValues, yValues, zValues};
+}
+
+function plotSurface() {
+    const input = document.getElementById("functionInput").value;
+
+    try {
+        const {xValues, yValues, zValues} = generateData(input);
+
+        Plotly.newPlot('plot', [{
+            z: zValues,
+            x: xValues,
+            y: yValues,
+            type: 'surface'
+        }], {
+            title: "Surface Plot of " + input,
+            scene: {
+                xaxis: {title: "x"},
+                yaxis: {title: "y"},
+                zaxis: {title: "f(x,y)"}
+            }
+        });
+
+    } catch (error) {
+        alert("Invalid function input.");
+    }
+}
+
+function plotContour() {
+    const input = document.getElementById("functionInput").value;
+
+    try {
+        const {xValues, yValues, zValues} = generateData(input);
+
+        Plotly.newPlot('plot', [{
+            z: zValues,
+            x: xValues,
+            y: yValues,
+            type: 'contour'
+        }], {
+            title: "Contour Plot of " + input
+        });
+
+    } catch (error) {
+        alert("Invalid function input.");
+    }
+}
+
+function plotGradient() {
+    const input = document.getElementById("functionInput").value;
+
+    try {
+        const dfx = math.derivative(input, 'x').compile();
+        const dfy = math.derivative(input, 'y').compile();
+
+        let xPoints = [];
+        let yPoints = [];
+        let u = [];
+        let v = [];
+
+        const step = 1;
+
+        for (let x = -5; x <= 5; x += step) {
+            for (let y = -5; y <= 5; y += step) {
+                xPoints.push(x);
+                yPoints.push(y);
+                u.push(dfx.evaluate({x: x, y: y}));
+                v.push(dfy.evaluate({x: x, y: y}));
+            }
+        }
+
+        Plotly.newPlot('plot', [{
+            type: 'cone',
+            x: xPoints,
+            y: yPoints,
+            z: xPoints.map(() => 0),
+            u: u,
+            v: v,
+            w: u.map(() => 0),
+            sizemode: 'absolute',
+            sizeref: 2
+        }], {
+            title: "Gradient Field of " + input,
+            scene: {
+                xaxis: {title: "x"},
+                yaxis: {title: "y"},
+                zaxis: {title: ""}
+            }
+        });
+
+    } catch (error) {
+        alert("Invalid function input.");
+    }
+}
+
+function computeDerivatives() {
+    const input = document.getElementById("functionInput").value;
+
+    try {
+        const dfx = math.derivative(input, 'x').toString();
+        const dfy = math.derivative(input, 'y').toString();
+
+        document.getElementById("derivatives").innerHTML =
+            "∂f/∂x = " + dfx + "<br>∂f/∂y = " + dfy;
+
+    } catch (error) {
+        alert("Invalid function input.");
+    }
+}
+
+</script>
+
+</body>
+</html>
