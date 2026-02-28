@@ -16,14 +16,9 @@ body {
     text-align: center;
 }
 
-h1 {
-    margin-top: 20px;
-    font-weight: 300;
-}
+h1 { margin-top: 20px; font-weight: 300; }
 
-.controls {
-    margin: 15px;
-}
+.controls { margin: 15px; }
 
 input {
     width: 400px;
@@ -34,8 +29,8 @@ input {
 }
 
 button {
-    padding: 12px 20px;
-    font-size: 15px;
+    padding: 10px 18px;
+    font-size: 14px;
     border-radius: 6px;
     border: none;
     background: #00c3ff;
@@ -44,9 +39,7 @@ button {
     margin: 5px;
 }
 
-button:hover {
-    background: #0099cc;
-}
+button:hover { background: #0099cc; }
 
 #plot {
     width: 95%;
@@ -71,7 +64,8 @@ button:hover {
     <br>
     <button onclick="plotSurface()">3D Surface</button>
     <button onclick="plotContour()">Contour</button>
-    <button onclick="plotGradient()">Gradient Field</button>
+    <button onclick="plotGradient3D()">Gradient 3D</button>
+    <button onclick="plotGradient2D()">Gradient 2D</button>
     <button onclick="computeDerivatives()">Compute ∂f/∂x , ∂f/∂y</button>
 </div>
 
@@ -82,7 +76,7 @@ button:hover {
 
 function generateData(input) {
     const expr = math.compile(input);
-    const step = 0.8;
+    const step = 0.5;
 
     let xValues = [];
     let yValues = [];
@@ -106,7 +100,6 @@ function generateData(input) {
 
 function plotSurface() {
     const input = document.getElementById("functionInput").value;
-
     try {
         const {xValues, yValues, zValues} = generateData(input);
 
@@ -115,23 +108,13 @@ function plotSurface() {
             x: xValues,
             y: yValues,
             type: 'surface'
-        }], {
-            title: "Surface Plot of " + input,
-            scene: {
-                xaxis: {title: "x"},
-                yaxis: {title: "y"},
-                zaxis: {title: "f(x,y)"}
-            }
-        });
+        }], { title: "Surface Plot of " + input });
 
-    } catch (error) {
-        alert("Invalid function input.");
-    }
+    } catch { alert("Invalid function input."); }
 }
 
 function plotContour() {
     const input = document.getElementById("functionInput").value;
-
     try {
         const {xValues, yValues, zValues} = generateData(input);
 
@@ -140,65 +123,13 @@ function plotContour() {
             x: xValues,
             y: yValues,
             type: 'contour'
-        }], {
-            title: "Contour Plot of " + input
-        });
+        }], { title: "Contour Plot of " + input });
 
-    } catch (error) {
-        alert("Invalid function input.");
-    }
-}
-
-function plotGradient() {
-    const input = document.getElementById("functionInput").value;
-
-    try {
-        const dfx = math.derivative(input, 'x').compile();
-        const dfy = math.derivative(input, 'y').compile();
-
-        let xPoints = [];
-        let yPoints = [];
-        let u = [];
-        let v = [];
-
-        const step = 1;
-
-        for (let x = -5; x <= 5; x += step) {
-            for (let y = -5; y <= 5; y += step) {
-                xPoints.push(x);
-                yPoints.push(y);
-                u.push(dfx.evaluate({x: x, y: y}));
-                v.push(dfy.evaluate({x: x, y: y}));
-            }
-        }
-
-        Plotly.newPlot('plot', [{
-            type: 'cone',
-            x: xPoints,
-            y: yPoints,
-            z: xPoints.map(() => 0),
-            u: u,
-            v: v,
-            w: u.map(() => 0),
-            sizemode: 'absolute',
-            sizeref: 2
-        }], {
-            title: "Gradient Field of " + input,
-            scene: {
-                xaxis: {title: "x"},
-                yaxis: {title: "y"},
-                zaxis: {title: ""}
-            }
-        });
-
-    } catch (error) {
-        alert("Invalid function input.");
-    }
+    } catch { alert("Invalid function input."); }
 }
 
 function computeDerivatives() {
     const input = document.getElementById("functionInput").value;
-
     try {
         const dfx = math.derivative(input, 'x').toString();
         const dfy = math.derivative(input, 'y').toString();
@@ -206,9 +137,75 @@ function computeDerivatives() {
         document.getElementById("derivatives").innerHTML =
             "∂f/∂x = " + dfx + "<br>∂f/∂y = " + dfy;
 
-    } catch (error) {
-        alert("Invalid function input.");
-    }
+    } catch { alert("Invalid function input."); }
+}
+
+function plotGradient3D() {
+    const input = document.getElementById("functionInput").value;
+    try {
+        const dfx = math.derivative(input, 'x').compile();
+        const dfy = math.derivative(input, 'y').compile();
+
+        let x = [], y = [], u = [], v = [];
+
+        const step = 1;
+
+        for (let i = -5; i <= 5; i += step) {
+            for (let j = -5; j <= 5; j += step) {
+                x.push(i);
+                y.push(j);
+                u.push(dfx.evaluate({x: i, y: j}));
+                v.push(dfy.evaluate({x: i, y: j}));
+            }
+        }
+
+        Plotly.newPlot('plot', [{
+            type: 'cone',
+            x: x,
+            y: y,
+            z: x.map(() => 0),
+            u: u,
+            v: v,
+            w: u.map(() => 0),
+            sizemode: 'absolute',
+            sizeref: 2
+        }], { title: "3D Gradient Field of " + input });
+
+    } catch { alert("Invalid function input."); }
+}
+
+function plotGradient2D() {
+    const input = document.getElementById("functionInput").value;
+    try {
+        const dfx = math.derivative(input, 'x').compile();
+        const dfy = math.derivative(input, 'y').compile();
+
+        let traces = [];
+        const step = 1;
+
+        for (let i = -5; i <= 5; i += step) {
+            for (let j = -5; j <= 5; j += step) {
+
+                const dx = dfx.evaluate({x: i, y: j});
+                const dy = dfy.evaluate({x: i, y: j});
+
+                traces.push({
+                    type: 'scatter',
+                    mode: 'lines',
+                    x: [i, i + dx * 0.3],
+                    y: [j, j + dy * 0.3],
+                    line: {width: 2}
+                });
+            }
+        }
+
+        Plotly.newPlot('plot', traces, {
+            title: "2D Gradient Field of " + input,
+            xaxis: {range: [-6, 6]},
+            yaxis: {range: [-6, 6]}
+        });
+
+    } catch { alert("Invalid function input."); }
 }
 
 </script>
